@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defensa Biológica - Sistema Inmune (6°)</title>
+    <!-- Carga de Tailwind CSS para un diseño moderno y responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuración para un diseño atractivo con fuente Inter -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1f2937; /* Fondo Negro Medianoche (Dark Gray) */
+            color: #e5e7eb; /* Color de texto claro por defecto */
+        }
+        .defense-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            border-radius: 12px;
+        }
+        .defense-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(147, 51, 234, 0.4); /* Sombra púrpura */
+        }
+        
+        /* Colores temáticos de BRUJA/HALLOWEEN */
+        .innata-bg { background-color: #166534; border: 2px solid #34d399; } /* Verde Tóxico Oscuro */
+        .adquirida-bg { background-color: #9a3412; border: 2px solid #f97316; } /* Naranja Calabaza Oscuro */
+        .innata-text { color: #d1fae5; } /* Verde Claro para texto en tarjeta */
+        .adquirida-text { color: #ffe4e6; } /* Rosa Suave para texto en tarjeta */
+        
+        .modal-innata-header { background-color: #34d399; } /* Verde Neón para Innata */
+        .modal-adquirida-header { background-color: #f97316; } /* Naranja Calabaza para Adquirida */
+        .modal-pause-header { background-color: #9333ea; } /* Púrpura Mágico para Pausa Activa */
+
+        /* Estilo para la Pausa Activa (Púrpura Mágico) */
+        .pause-button {
+            background-image: linear-gradient(to right, #9333ea, #c026d3); 
+            transition: all 0.3s ease;
+        }
+        .pause-button:hover {
+            box-shadow: 0 4px 15px rgba(147, 51, 234, 0.6);
+            transform: scale(1.02);
+        }
+
+        /* Estilo de la pestaña activa (Morado Vibrante) */
+        .tab-active {
+            border-color: #c026d3;
+            color: #c026d3; 
+            font-weight: 700;
+            background-color: #2b3543; /* Fondo de la pestaña un poco más claro que el cuerpo */
+        }
+
+        /* Ocultar contenido de pestañas por defecto */
+        .tab-content {
+            display: none;
+        }
+        
+        /* Nuevos estilos para Barreras Físicas en Modo Oscuro */
+        .barrier-skin { background-color: #450a0a; border-left: 4px solid #ef4444; } /* Rojo Sangre */
+        .barrier-liquids { background-color: #1e3a8a; border-left: 4px solid #3b82f6; } /* Azul Misterioso */
+        .barrier-acid { background-color: #4a2e05; border-left: 4px solid #fbbf24; } /* Amarillo Calabaza */
+
+        /* --- LEGIBILIDAD: LETRAS CLARAS EN MODO OSCURO --- */
+        .bg-white { background-color: #374151; } /* Base para contenedores de tarjetas y quiz */
+        .text-gray-800 { color: #ffffff; } /* Headers/Titles (Blanco Puro para máximo contraste) */
+        .text-gray-700 { color: #f3f4f6; } /* Paragraph text (Gris muy claro, casi blanco) */
+        .text-gray-600 { color: #9ca3af; } /* Subtext/Inactive tabs */
+
+        /* Forzar blanco para las descripciones de las Barreras Físicas */
+        .barrier-skin, .barrier-liquids, .barrier-acid {
+            color: #ffffff !important;
+        }
+        /* Ajuste de color para los títulos internos de las barreras */
+        .barrier-skin h4 { color: #ef4444; }
+        .barrier-liquids h4 { color: #3b82f6; }
+        .barrier-acid h4 { color: #fbbf24; }
+        
+        /* Ajuste para el hover del quiz, para que se vea en modo oscuro */
+        .inline-flex:hover {
+            background-color: #4b2361 !important; /* Púrpura oscuro en hover */
+        }
+        /* Ajuste para los colores del quiz en feedback */
+        .bg-green-700\/30 { background-color: rgba(22, 101, 52, 0.3); }
+        .bg-red-700\/30 { background-color: rgba(153, 27, 27, 0.3); }
+
+        /* Ajustes de color de encabezados de pestaña */
+        .tab-header-color { color: #f97316; } /* Color Naranja Calabaza */
+        .border-indigo-600 { border-color: #9333ea; } /* Borde Púrpura */
+        .border-indigo-300 { border-color: #9333ea; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Modal Box para Misiones y Pausas Activas -->
+    <div id="message-box" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full transform transition-all duration-300 scale-100">
+            <div id="modal-header" class="p-4 rounded-t-xl text-white">
+                <h3 id="message-title" class="text-2xl font-bold"></h3>
+            </div>
+            <div class="p-6">
+                <p id="message-content" class="text-xl text-gray-700 mb-6"></p> <!-- Texto más grande -->
+                <div id="pause-link" class="text-lg font-semibold text-gray-500 mt-4 italic hidden"></div> <!-- Texto más grande -->
+                <div class="flex justify-end">
+                    <button onclick="closeMessage()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg shadow transition duration-150 text-lg">
+                        ¡Entendido!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Encabezado y Contexto Pedagógico -->
+    <header class="text-center mb-6 bg-white p-6 rounded-xl shadow-2xl border-t-8 border-indigo-600">
+        <h1 class="text-6xl font-extrabold text-gray-800 mb-2">🏰 El Castillo Embrujado: Centro de Defensa Biológica</h1> <!-- H1 más grande -->
+        <p class="text-xl text-gray-600">Grado 6° | Estructura y Función de los Seres Vivos (DBA 2)</p> <!-- Texto más grande -->
+        <button onclick="triggerPause()" class="pause-button mt-4 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl flex items-center justify-center mx-auto"> <!-- Botón más grande -->
+            🤸 Pausa Activa Mágica
+        </button>
+    </header>
+    
+    <!-- Contenedor de Pestañas (Tabs) -->
+    <div class="bg-white rounded-xl shadow-2xl p-6">
+        
+        <!-- Barra de Navegación de Pestañas -->
+        <div class="flex flex-wrap border-b border-gray-200 mb-6 -mt-1">
+            <button id="tab-barriers" onclick="switchTab('barriers')" class="py-3 px-4 text-lg md:text-xl text-gray-600 border-b-4 border-transparent hover:border-indigo-400 hover:text-indigo-600 transition duration-200">
+                🛡️ 1. Las Murallas Oscuras
+            </button>
+            <button id="tab-types" onclick="switchTab('types')" class="py-3 px-4 text-lg md:text-xl text-gray-600 border-b-4 border-transparent hover:border-indigo-400 hover:text-indigo-600 transition duration-200">
+                💡 2. Magia y Aprendizaje
+            </button>
+            <button id="tab-cells" onclick="switchTab('cells')" class="py-3 px-4 text-lg md:text-xl text-gray-600 border-b-4 border-transparent hover:border-indigo-400 hover:text-indigo-600 transition duration-200">
+                🔬 3. El Ejército Fantasmal
+            </button>
+            <button id="tab-quiz" onclick="switchTab('quiz')" class="py-3 px-4 text-lg md:text-xl text-gray-600 border-b-4 border-transparent hover:border-indigo-400 hover:text-indigo-600 transition duration-200">
+                ✅ 4. ¡Prueba del Encantamiento!
+            </button>
+        </div>
+        
+        <!-- Contenido de las Pestañas -->
+
+        <!-- Pestaña 1: Barreras Físicas (Murallas Oscuras) -->
+        <div id="content-barriers" class="tab-content mb-8">
+            <h3 class="text-3xl font-bold tab-header-color mb-4">Primera Línea: Las Murallas y Trampas del Castillo</h3> <!-- H3 más grande -->
+            <p class="text-xl text-gray-700 mb-6">Estas son las defensas activas las 24 horas. ¡Son las trampas y paredes antes de que los intrusos entren!</p> <!-- Párrafo más grande -->
+            
+            <div class="grid md:grid-cols-3 gap-6">
+                <!-- Tarjeta 1: Piel (Red) -->
+                <div class="barrier-skin p-6 rounded-xl shadow-md">
+                    <h4 class="text-2xl font-bold mb-2 flex items-center"><span class="text-3xl mr-2">🧤</span> La Piel (El Muro de Piedra)</h4> <!-- H4 más grande -->
+                    <p class="text-xl">La muralla más grande. Es impenetrable para la mayoría de los microbios, siempre y cuando no haya grietas o heridas.</p> <!-- Párrafo más grande -->
+                </div>
+                <!-- Tarjeta 2: Líquidos (Blue) -->
+                <div class="barrier-liquids p-6 rounded-xl shadow-md">
+                    <h4 class="text-2xl font-bold mb-2 flex items-center"><span class="text-3xl mr-2">💧</span> Líquidos Protectores (El Moco Pegajoso)</h4> <!-- H4 más grande -->
+                    <p class="text-xl">Lágrimas, saliva y moco contienen químicos que disuelven o atrapan a los microbios. ¡Son trampas pegajosas!</p> <!-- Párrafo más grande -->
+                </div>
+                <!-- Tarjeta 3: Ácido (Yellow/Orange) -->
+                <div class="barrier-acid p-6 rounded-xl shadow-md">
+                    <h4 class="text-2xl font-bold mb-2 flex items-center"><span class="text-3xl mr-2">🧪</span> El Ácido del Estómago (Poción hirviendo)</h4> <!-- H4 más grande -->
+                    <p class="text-xl">Un líquido muy fuerte. La mayoría de los microbios que tragamos mueren inmediatamente al llegar a este ambiente ácido y peligroso.</p> <!-- Párrafo más grande -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña 2: Tipos de Inmunidad (Magia y Aprendizaje) -->
+        <div id="content-types" class="tab-content mb-8">
+            <h3 class="text-3xl font-bold tab-header-color mb-4">Estrategias de Magia y Aprendizaje</h3> <!-- H3 más grande -->
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Inmunidad Innata: El Verde Tóxico (Defensa General) -->
+                <div class="innata-bg p-6 rounded-xl shadow-md">
+                    <h4 class="text-2xl font-bold innata-text mb-2 flex items-center"> <!-- H4 más grande -->
+                        <span class="text-4xl mr-3">🧪</span> Inmunidad Innata (Magia Básica)
+                    </h4>
+                    <p class="text-xl text-gray-700">
+                        Es la defensa siempre lista que te protege desde el nacimiento. Es como la magia más básica que ataca a cualquier amenaza sin preguntar. ¡Reacción rápida y furiosa!
+                    </p>
+                </div>
+                
+                <!-- Inmunidad Adquirida: El Naranja Mágico (Defensa Especializada) -->
+                <div class="adquirida-bg p-6 rounded-xl shadow-md">
+                    <h4 class="text-2xl font-bold adquirida-text mb-2 flex items-center"> <!-- H4 más grande -->
+                        <span class="text-4xl mr-3">📜</span> Inmunidad Adquirida (Magia Maestra)
+                    </h4>
+                    <p class="text-xl text-gray-700">
+                        Se desarrolla al conocer a un "monstruo" específico. Es la defensa que aprende y guarda un "pergamino de memoria" para atacarlo mejor la próxima vez. ¡Súper precisa!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña 3: Células Clave - Interactivo (Ejército Fantasmal) -->
+        <div id="content-cells" class="tab-content mb-8">
+            <h3 class="text-3xl font-bold tab-header-color mb-4">Nuestro Ejército Fantasmal de Células</h3> <!-- H3 más grande -->
+            <p class="text-xl text-gray-700 mb-6">Toca el emoji para conocer la misión secreta de cada miembro de nuestro ejército sobrenatural.</p> <!-- Párrafo más grande -->
+
+            <div id="cells-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+                <!-- Las tarjetas de células se inyectarán aquí por JavaScript -->
+            </div>
+        </div>
+
+        <!-- Pestaña 4: Autoevaluación Lúdica (Prueba del Encantamiento) -->
+        <div id="content-quiz" class="tab-content mb-8">
+            <h3 class="text-3xl font-bold tab-header-color mb-4">¡Prueba del Encantamiento! (Mini-Quiz)</h3> <!-- H3 más grande -->
+            <div id="quiz-container" class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                <!-- Preguntas inyectadas por JavaScript -->
+            </div>
+            <button onclick="checkQuiz()" class="mt-6 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md transition duration-150 w-full md:w-auto text-lg">
+                Verificar el Conjuro
+            </button>
+            <div id="quiz-result" class="mt-4 text-center text-2xl font-bold p-4 rounded-lg hidden"></div> <!-- Resultado más grande -->
+        </div>
+
+    </div> <!-- Fin Contenedor de Pestañas -->
+
+
+    <script>
+        // Objeto de datos: Células del sistema inmune con emojis revisados
+        const immuneCells = [
+            {
+                name: "Macrófago",
+                emoji: "🍔",
+                type: "Innata",
+                function: "Son los 'comedores' más grandes. Se tragan microbios, células dañadas y los restos de la batalla. ¡Son clave en la primera línea de defensa!",
+                color: "innata-bg",
+                header_class: "modal-innata-header"
+            },
+            {
+                name: "Neutrófilo",
+                emoji: "🔥",
+                type: "Innata",
+                function: "¡Son los más rápidos y abundantes! Llegan primero a la zona de infección y lanzan sustancias químicas para destruir a las bacterias. Causan el pus.",
+                color: "innata-bg",
+                header_class: "modal-innata-header"
+            },
+            {
+                name: "Linfocito B",
+                emoji: "🎯",
+                type: "Adquirida",
+                function: "Producen 'misiles' llamados anticuerpos, que son como llaves que solo encajan en un tipo de microbio para marcarlo y neutralizarlo. ¡Crean la memoria!",
+                color: "adquirida-bg",
+                header_class: "modal-adquirida-header"
+            },
+            {
+                name: "Linfocito T",
+                emoji: "🤺",
+                type: "Adquirida",
+                function: "Son los 'soldados de élite'. Unos destruyen directamente células infectadas por virus, y otros son 'ayudadores' que coordinan a todo el ejército.",
+                color: "adquirida-bg",
+                header_class: "modal-adquirida-header"
+            },
+            {
+                name: "Célula NK",
+                emoji: "🤫🔪",
+                type: "Innata",
+                function: "Son las 'asesinas silenciosas'. Atacan y eliminan rápidamente células del cuerpo que se han vuelto peligrosas (infectadas o cancerosas) sin necesitar un permiso especial.",
+                color: "innata-bg",
+                header_class: "modal-innata-header"
+            },
+            {
+                name: "Célula Dendrítica",
+                emoji: "📸",
+                type: "Adquirida",
+                function: "Actúan como 'espías' que capturan una muestra del invasor, le toman una 'foto' (antígeno) y se la presentan a los Linfocitos T. ¡Inician el aprendizaje!",
+                color: "adquirida-bg",
+                header_class: "modal-adquirida-header"
+            },
+            {
+                name: "Basófilo",
+                emoji: "📢",
+                type: "Innata",
+                function: "Son las 'alarmas'. Liberan histamina, una sustancia que dilata los vasos sanguíneos y causa la inflamación, atrayendo más células defensivas al lugar de la pelea.",
+                color: "innata-bg",
+                header_class: "modal-innata-header"
+            }
+        ];
+
+        // Pausas Activas ligadas al aprendizaje (Ampliadas y para poco movimiento en el puesto)
+        const activePauses = [
+            {
+                title: "Respiración del Fago-Comedor 🍔 (Absorción)",
+                activity: "Siéntate derecho. Inhala profundamente por 5 segundos, expandiendo tu abdomen (simulando que el Macrófago se expande para 'comer'). Exhala lentamente por 5 segundos. Repite 5 veces.",
+                link: "Concepto ligado: La respiración controlada te da calma y energía, como la que necesita el Macrófago para realizar la Fagocitosis (engullir invasores).",
+                header_class: "modal-pause-header"
+            },
+            {
+                title: "Activación del Neutrófilo 🔥 (Alerta Rápida)",
+                activity: "Frota rápidamente tus palmas hasta sentir calor (simulando la rapidez del Neutrófilo). Luego, presiona suavemente tus ojos cerrados por 5 segundos y suelta. Repite 3 veces.",
+                link: "Concepto ligado: Los Neutrófilos son los primeros en responder a la alarma; activamos las manos y relajamos la vista para prepararnos para la siguiente misión.",
+                header_class: "modal-pause-header"
+            },
+            {
+                title: "Bloqueo Preciso del Anticuerpo 🎯 (Enfoque)",
+                activity: "Sentado, gira suavemente tu cabeza a la derecha hasta donde puedas (5 segundos), luego al centro, y luego a la izquierda (5 segundos). Este enfoque en la precisión mental ayuda a fijar la 'memoria' de los Linfocitos B.",
+                link: "Concepto ligado: La concentración y el enfoque son clave; los anticuerpos del Linfocito B son precisos y solo bloquean un tipo específico de amenaza.",
+                header_class: "modal-pause-header"
+            },
+            {
+                title: "La Alarma del Basófilo 📢 (Inflamación)",
+                activity: "Estira tus brazos hacia el techo, abriendo y cerrando los puños 10 veces. Esto simula la liberación de histamina, que atrae a más células de defensa a la zona. ¡Hazlo con energía, pero sentado!",
+                link: "Concepto ligado: Los Basófilos liberan la histamina que provoca inflamación. Tu estiramiento es la señal de 'Alarma' para que otros lleguen.",
+                header_class: "modal-pause-header"
+            },
+            {
+                title: "El Espía Dendrítico 📸 (Captura de Antígeno)",
+                activity: "Toca cada uno de tus dedos de la mano derecha con tu pulgar, de forma rápida y precisa (10 veces). Luego cambia de mano. Esto ejercita la precisión para 'capturar' información.",
+                link: "Concepto ligado: La Célula Dendrítica debe capturar con mucha precisión la 'foto' del microbio (antígeno) para presentársela a los Linfocitos T. ¡Tu precisión es clave!",
+                header_class: "modal-pause-header"
+            },
+            {
+                title: "El Patrullaje del Linfocito T 🤺 (Búsqueda)",
+                activity: "Realiza 5 rotaciones suaves de hombros hacia adelante y 5 hacia atrás. Luego, simula mirar a un lado y al otro, como si buscaras una célula infectada. ¡Mucha concentración!",
+                link: "Concepto ligado: Los Linfocitos T patrullan constantemente el cuerpo buscando células infectadas o cancerosas para destruirlas o coordinar la respuesta.",
+                header_class: "modal-pause-header"
+            },
+            {
+                title: "El Silencio de la Célula NK 🤫🔪 (Vigilancia)",
+                activity: "Cierra tus ojos. Permanece en silencio total durante 10 segundos, concentrándote solo en escuchar los ruidos lejanos. Vuelve lentamente. La Célula NK no hace ruido, solo actúa.",
+                link: "Concepto ligado: La Célula NK es una 'asesina silenciosa' que actúa sin necesidad de activación previa. La vigilancia atenta es su mejor arma.",
+                header_class: "modal-pause-header"
+            }
+        ];
+        
+        // Preguntas para la sección de autoevaluación
+        const quizQuestions = [
+            {
+                question: "¿Cuál célula es conocida como 'la comedora' y pertenece a la Inmunidad Innata?",
+                options: ["Linfocito B", "Macrófago", "Célula Dendrítica"],
+                answer: "Macrófago"
+            },
+            {
+                question: "El tipo de inmunidad que 'guarda memoria' y es más específica es la:",
+                options: ["Innata", "Adquirida"],
+                answer: "Adquirida"
+            },
+            {
+                question: "¿Qué célula se encarga de producir anticuerpos ('misiles')?",
+                options: ["Neutrófilo", "Linfocito T", "Linfocito B"],
+                answer: "Linfocito B"
+            },
+            {
+                question: "La Inmunidad Innata incluye:",
+                options: ["Solo Linfocitos T", "La piel y el ácido del estómago", "Solo anticuerpos"],
+                answer: "La piel y el ácido del estómago"
+            }
+        ];
+
+        // Función para cambiar de pestaña (Tab) (NUEVA FUNCIÓN)
+        function switchTab(tabId) {
+            // Ocultar todos los contenidos y desactivar todos los botones
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.style.display = 'none';
+            });
+            document.querySelectorAll('button[id^="tab-"]').forEach(button => {
+                button.classList.remove('tab-active');
+            });
+
+            // Mostrar el contenido de la pestaña seleccionada y activar el botón
+            document.getElementById(`content-${tabId}`).style.display = 'block';
+            document.getElementById(`tab-${tabId}`).classList.add('tab-active');
+        }
+
+        // Función unificada para mostrar el mensaje (Misión o Pausa)
+        function showMessage(data) {
+            const header = document.getElementById('modal-header');
+            const titleElement = document.getElementById('message-title');
+            const contentElement = document.getElementById('message-content');
+            const linkElement = document.getElementById('pause-link');
+
+            // Limpiar y establecer clase de encabezado
+            header.className = 'p-4 rounded-t-xl text-white';
+            header.classList.add(data.header_class);
+
+            titleElement.innerText = data.title;
+            contentElement.innerText = data.function || data.activity; // Usa function para células, activity para pausas
+            
+            // Mostrar el link solo si es una Pausa Activa
+            if (data.link) {
+                linkElement.innerText = data.link;
+                linkElement.classList.remove('hidden');
+            } else {
+                linkElement.classList.add('hidden');
+            }
+
+            document.getElementById('message-box').classList.remove('hidden');
+            document.getElementById('message-box').classList.add('flex');
+        }
+
+        // Función para cerrar el mensaje modal
+        function closeMessage() {
+            document.getElementById('message-box').classList.add('hidden');
+            document.getElementById('message-box').classList.remove('flex');
+        }
+
+        // Función para disparar la Pausa Activa (elegir una al azar)
+        function triggerPause() {
+            const randomPause = activePauses[Math.floor(Math.random() * activePauses.length)];
+            showMessage(randomPause);
+        }
+
+        // Función para renderizar las tarjetas de células
+        function renderCells() {
+            const container = document.getElementById('cells-container');
+            container.innerHTML = ''; // Limpiar contenedor
+            
+            immuneCells.forEach((cell, index) => {
+                const card = document.createElement('div');
+                card.id = `cell-${index}`;
+                card.className = `defense-card ${cell.color} p-4 rounded-xl shadow-lg flex flex-col items-center text-center`;
+                card.innerHTML = `
+                    <div class="text-5xl mb-2">${cell.emoji}</div>
+                    <h4 class="font-bold text-2xl text-gray-800 mb-1">${cell.name}</h4> <!-- H4 más grande -->
+                    <span class="text-xl font-semibold ${cell.type === 'Innata' ? 'innata-text' : 'adquirida-text'} bg-white px-2 py-0.5 rounded-full mt-1 border border-opacity-50">${cell.type}</span> <!-- Texto más grande -->
+                    <button id="btn-${index}" class="mt-3 text-lg bg-indigo-500 hover:bg-indigo-600 text-white py-2 px-4 rounded-full shadow-md transition duration-150 w-full"> <!-- Botón más grande -->
+                        Ver Misión
+                    </button>
+                `;
+                
+                // Añadir evento para interactividad (muestra el modal)
+                card.querySelector(`#btn-${index}`).onclick = () => showMessage(cell);
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // Función para renderizar el quiz
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = quizQuestions.map((q, qIndex) => `
+                <div class="mb-6 p-4 border-b border-gray-100 last:border-b-0" id="q-wrap-${qIndex}">
+                    <p class="font-semibold text-xl text-gray-800 mb-3">Pregunta ${qIndex + 1}: ${q.question}</p> <!-- Pregunta más grande -->
+                    <div class="flex flex-col space-y-2">
+                        ${q.options.map((option, oIndex) => `
+                            <label class="inline-flex items-center text-xl text-gray-700 hover:bg-gray-50 p-3 rounded-lg cursor-pointer transition duration-100" id="opt-${qIndex}-${oIndex}"> <!-- Opción más grande -->
+                                <input type="radio" name="quiz-${qIndex}" value="${option}" class="form-radio text-indigo-600 h-6 w-6"> <!-- Radio button más grande -->
+                                <span class="ml-2">${option}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Función para verificar el quiz con feedback visual
+        function checkQuiz() {
+            let correctCount = 0;
+            const totalQuestions = quizQuestions.length;
+
+            quizQuestions.forEach((q, qIndex) => {
+                const selectedOption = document.querySelector(`input[name="quiz-${qIndex}"]:checked`);
+                const questionWrap = document.getElementById(`q-wrap-${qIndex}`);
+                
+                // Resetear estilos visuales
+                questionWrap.classList.remove('bg-red-700/30', 'bg-green-700/30', 'bg-yellow-600/30', 'border-red-500', 'border-green-500', 'border-yellow-600');
+                document.querySelectorAll(`input[name="quiz-${qIndex}"]`).forEach((input, oIndex) => {
+                    const label = document.getElementById(`opt-${qIndex}-${oIndex}`);
+                    label.classList.remove('bg-red-700/50', 'bg-green-700/50', 'bg-yellow-600/50', 'font-bold');
+                });
+
+                if (selectedOption) {
+                    if (selectedOption.value === q.answer) {
+                        correctCount++;
+                        questionWrap.classList.add('bg-green-700/30', 'border-green-500'); // Fondo oscuro de acierto
+                        document.getElementById(`opt-${qIndex}-${[].slice.call(document.querySelectorAll(`input[name="quiz-${qIndex}"]`)).indexOf(selectedOption)}`).classList.add('bg-green-700/50', 'font-bold');
+                    } else {
+                        questionWrap.classList.add('bg-red-700/30', 'border-red-500'); // Fondo oscuro de error
+                        // Marcar la respuesta correcta en amarillo (sugerencia pedagógica para que el estudiante aprenda)
+                        document.querySelectorAll(`input[name="quiz-${qIndex}"]`).forEach((input, oIndex) => {
+                            if (input.value === q.answer) {
+                                document.getElementById(`opt-${qIndex}-${oIndex}`).classList.add('bg-yellow-600/50', 'font-bold');
+                            }
+                        });
+                    }
+                }
+            });
+
+            const resultElement = document.getElementById('quiz-result');
+            resultElement.classList.remove('hidden', 'bg-red-700', 'bg-green-700', 'bg-yellow-600', 'text-white');
+            resultElement.classList.add('block');
+
+            if (correctCount === totalQuestions) {
+                // Ajuste de colores para modo oscuro en el feedback final
+                resultElement.textContent = `¡Defensa Perfecta! 🎉 Tuviste ${correctCount} de ${totalQuestions} correctas. ¡Eres un experto en inmunología!`;
+                resultElement.classList.add('bg-green-700', 'text-white');
+            } else if (correctCount > 0) {
+                resultElement.textContent = `¡Casi lo logras! 🧐 Tuviste ${correctCount} de ${totalQuestions} correctas. ¡Mira el feedback en las preguntas y repasa!`;
+                resultElement.classList.add('bg-yellow-600', 'text-white');
+            } else {
+                resultElement.textContent = `¡Alerta! ⚠️ Tuviste 0 de ${totalQuestions} correctas. ¡Es hora de estudiar las misiones celulares!`;
+                resultElement.classList.add('bg-red-700', 'text-white');
+            }
+        }
+
+        // Inicializar la aplicación al cargar la ventana
+        window.onload = () => {
+            renderCells();
+            renderQuiz();
+            // Mostrar la primera pestaña al cargar
+            switchTab('barriers'); 
+        };
+
+    </script>
+</body>
+</html>
